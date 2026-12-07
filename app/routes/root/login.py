@@ -1,4 +1,4 @@
-from app import app,bycrpt
+from app import app, bcrypt
 from flask import render_template,request, redirect, url_for, flash, session
 from app.models.user import User
 
@@ -13,13 +13,20 @@ def login():
         user = User.query.filter_by(email=email).first()
         
         #check for password
-        if user and bycrpt.check_password_hash(user.password, password):
+        if user and bcrypt.check_password_hash(user.password, password):
             # Store user_id and card number in session
             session['user_id'] = user.id
 
-            flash('Login Successfull', 'success')
+            flash('Login Successful', 'success')
             return redirect(url_for('dashboard'))
         else:
             flash('Invalid email or password', 'danger')
             return redirect(url_for('login'))
     return render_template('root/login.html')
+
+@app.route('/logout')
+def logout():
+    # Clear the session data of the user
+    session.clear()
+    flash('You have been logged out', 'session')
+    return redirect(url_for('home_page'))
