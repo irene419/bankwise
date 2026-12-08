@@ -151,7 +151,7 @@
                         <div class="Card-number">
                           <ul>
                             <li id="first-li">
-                             
+                             {{ user.card_number|insert_hypens }}
                             </li>
                             
                             
@@ -159,7 +159,7 @@
                         </div>
                         
                         <div >
-                          <h3></h3>
+                          <h3>{{user.full_name}}</h3>
                         </div>
                         
                         <div >
@@ -249,7 +249,7 @@
                         </div>
                         <div class="info">
                           <p class="fs-4">Your Current Balance</p>
-                          <h2></h2>
+                          <h2>{{ '{:,.2f}'.format(user.balance) }}</h2>
                         </div>
                         <p class="mt-4 fs-4">Welcome to your banking dashboard. Your card number would serve as your account number, and your card name is same as your account name. Transactions would be done using both your card number and card name.</p>
                       </div>
