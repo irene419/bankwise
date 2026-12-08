@@ -1,9 +1,62 @@
-from app import app
-from flask import render_template
+from app import app, db
+from flask import render_template, session, request, redirect, url_for, flash
+from app.models.user import User, Transaction
 
 
-@app.route('/transfer')
+@app.route('/transfer', methods=['GET', 'POST'])
 def transfer():
-     return render_template('user/transfer.html')
+    # Retrieve user_id from session
+    user_id = session.get('user_id')
+    if user_id:
+        user = User.query.get(user_id)
 
+        if request.method == 'POST':
+            recipient_card_name = request.form['card_name']
+            recipient_card_number = request.form['card_number']
+            amount = float(request.form['amount'])
 
+            if amount > user.balance:
+                flash('Insufficient Funds', 'danger')
+                return redirect(url_for('transfer'))
+
+            recipient = User.query.filter_by(card_number=recipient_card_number).first()
+
+            if recipient and recipient.full_name == recipient_card_name:
+                # check if the recipient is not the same as the sender
+                if recipient.id == user.id:
+                    flash('Cannot send funds to yourself.', 'danger')
+                    return redirect(url_for('transfer'))
+
+                # update sender's balance
+                user.balance -= amount
+
+                # update recipient's balance
+                recipient.balance += amount
+
+                # update the database
+                db.session.commit()
+
+                transaction_sender = Transaction(
+                    user_id=user_id,
+                    recipient_name=recipient.full_name,
+                    recipient_card_number=recipient.card_number,
+                    amount=amount,
+                    type='Debit'
+                )
+
+                transaction_recipient = Transaction(
+                    user_id=recipient.id,
+                    recipient_name=user.full_name,
+                    recipient_card_number=user.card_number,
+                    amount=amount,
+                    type='Credit'
+                )
+
+                db.session.add(transaction_sender)
+                db.session.add(transaction_recipient)
+                db.session.commit()
+
+        return render_template('user/transfer.html', user=user)
+    else:
+        flash('You need to log in first', 'danger')
+        return redirect(url_for('login'))
