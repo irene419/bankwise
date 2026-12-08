@@ -1,5 +1,5 @@
 from app import app
-from flask import render_template,session, flash, redirect_url_for
+from flask import render_template,session, flash, redirect, url_for
 from app.models.user import User
 
 
