@@ -24,10 +24,6 @@ A full-stack banking web app built with Flask and MySQL. Users can register, log
 - **PDF receipts:** pdfkit and wkhtmltopdf
 - **Configuration:** python-dotenv
 
-## Screenshots
-
-<!-- Add 2 to 4 screenshots here, for example: -->
-<!-- ![Dashboard](screenshots/dashboard.png) -->
 
 ## Getting Started
 
