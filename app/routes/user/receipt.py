@@ -1,54 +1,63 @@
+from io import BytesIO
+
+from flask import render_template, send_file, session, redirect, url_for, flash
+from fpdf import FPDF
+
 from app import app
-from flask import render_template, send_file
-from datetime import datetime
-import os, tempfile
-import pdfkit
 
 
-@app.route('/download_reciept/<filename>')
-def download_reciept(filename):
-    # provide the reciept file for downloading
-    return send_file(filename, as_attachment=True)
+def _safe(value):
+    # The built-in PDF fonts only support Latin-1 characters
+    return str(value).encode('latin-1', 'replace').decode('latin-1')
 
 
-@app.route('/success/<filename>')
-def payment(filename):
-    return render_template('user/payment.html', filename=filename)
+def build_receipt_pdf(data):
+    pdf = FPDF()
+    pdf.add_page()
+
+    pdf.set_font('Helvetica', 'B', 22)
+    pdf.cell(0, 14, 'BankWise', new_x='LMARGIN', new_y='NEXT', align='C')
+
+    pdf.set_font('Helvetica', '', 12)
+    pdf.cell(0, 8, 'Your transaction was successful!', new_x='LMARGIN', new_y='NEXT', align='C')
+    pdf.ln(8)
+
+    rows = [
+        ('Sender', data['sender_name']),
+        ('Recipient', data['recipient_name']),
+        ('Card number', data['recipient_card_number']),
+        ('Amount', '$%.2f' % data['amount']),
+    ]
+    for label, value in rows:
+        pdf.set_font('Helvetica', 'B', 12)
+        pdf.cell(45, 10, _safe(label) + ':')
+        pdf.set_font('Helvetica', '', 12)
+        pdf.cell(0, 10, _safe(value), new_x='LMARGIN', new_y='NEXT')
+
+    pdf.ln(8)
+    pdf.set_font('Helvetica', 'I', 11)
+    pdf.cell(0, 8, 'Thank you for banking with us.', new_x='LMARGIN', new_y='NEXT', align='C')
+    return bytes(pdf.output())
 
 
-@app.route('/success/<filename>/download')
-def downlaod_success_reciept(filename):
-    # provide the reciept for downloading
-    return send_file(filename, as_attachment=True)
+@app.route('/success')
+def payment():
+    data = session.get('last_receipt')
+    if not data:
+        flash('No recent transaction found.', 'danger')
+        return redirect(url_for('dashboard'))
+    return render_template('user/payment.html', amount=data['amount'])
 
 
-def generate_receipt(reciept_data):
-    # define a path to the html template file
-    html_template_path = "app/templates/user/receipt_template.html"
-
-    # Read HTML content from the separate file
-    with open(html_template_path, "r") as file:
-        receipt_content = file.read()
-
-    # Format the HTML content with reciept data
-    receipt_content = receipt_content.format(**reciept_data)
-
-    # Generate a unique filename for the reciept using timestamp
-    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    filename = f'reciept_{timestamp}.pdf'
-
-    # create a temporary directory
-    temp_dir = tempfile.mkdtemp()
-
-    # save the html content to a temporary file
-    temp_html_path = os.path.join(temp_dir, "temp_receipt.html")
-    with open(temp_html_path, "w") as temp_file:
-        temp_file.write(receipt_content)
-
-    pdf_path = os.path.join(temp_dir, filename)
-    pdfkit.from_file(temp_html_path, pdf_path)
-
-    # clean the temp html file
-    os.remove(temp_html_path)
-
-    return pdf_path
+@app.route('/receipt/download')
+def download_receipt():
+    data = session.get('last_receipt')
+    if not data:
+        flash('No recent transaction found.', 'danger')
+        return redirect(url_for('dashboard'))
+    return send_file(
+        BytesIO(build_receipt_pdf(data)),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name='bankwise_receipt.pdf',
+    )

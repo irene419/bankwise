@@ -34,7 +34,7 @@ def deposit():
             db.session.add(transaction)
             db.session.commit()
 
-            flash(f'Successfully deposited ₦{amount:.2f} to your account.', 'success')
+            flash(f'Successfully deposited ${amount:.2f} to your account.', 'success')
             return redirect(url_for('dashboard'))
 
         return render_template('user/deposit.html', user=user)

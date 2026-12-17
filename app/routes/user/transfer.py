@@ -1,7 +1,6 @@
 from app import app, db
 from flask import render_template, session, request, redirect, url_for, flash
 from app.models.user import User, Transaction
-from .receipt import generate_receipt
 
 
 @app.route('/transfer', methods=['GET', 'POST'])
@@ -57,15 +56,14 @@ def transfer():
                 db.session.add(transaction_recipient)
                 db.session.commit()
 
-                # generate receipt data
-                receipt_data = {
+                # save the receipt details in the session for the receipt page
+                session['last_receipt'] = {
                     'sender_name': user.full_name,
                     'recipient_name': recipient.full_name,
                     'recipient_card_number': recipient.card_number,
                     'amount': amount,
                 }
-                receipt_filename = generate_receipt(receipt_data)
-                return redirect(url_for('payment', filename=receipt_filename))
+                return redirect(url_for('payment'))
             else:
                 flash('Recipient not found or card name does not match.', 'danger')
                 return redirect(url_for('transfer'))

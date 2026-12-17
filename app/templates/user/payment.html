@@ -65,10 +65,10 @@
                                 <br>
                                 <!-- <p style="color: #464646; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 22px; margin: 0; "><strong>Payment Details:</strong><br/>
 
-                                   Amount Sent: ₦{{ amount }} <br/>
+                                   Amount Sent: ${{ amount }} <br/>
                                     Account of receiver: {{ recipient_card_number }}<br/></p> -->
                                     <br>
-                             <a href="{{ url_for('download_receipt', filename=filename) }}" download>
+                             <a href="{{ url_for('download_receipt') }}" download>
                                     <button style="margin: 50px; padding: 10px; background-color: #F16522; color: white;">Download Receipt</button>
                                 </a><br/>
                                 <a href="{{ url_for('dashboard') }}" style="text-decoration: none;">  <b>Go back home</b></a>
